@@ -70,6 +70,7 @@
         .preview-card { background: white; border-radius: 16px; border: 1px solid #E2E8F0; padding: 16px; display: flex; flex-direction: column; gap: 8px; max-width: 280px; margin: 0 auto; }
         .preview-card img { width: 100%; height: 160px; object-fit: contain; border-radius: 8px; background: #f1f5f9; }
         .preview-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+        .preview-type-tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; background: #EEF2FF; color: #4338CA; }
         .mobile-toggle { display: none; background: none; border: none; font-size: 24px; color: #0F172A; cursor: pointer; padding: 8px; }
         .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 99; }
         @media (max-width: 768px) {
@@ -131,15 +132,47 @@
                         </div>
                     </div>
 
-                    <!-- Row 2: Price + Stock -->
+                    <!-- Row 2: Price + Cost Price -->
                     <div class="form-row">
                         <div class="form-group">
                             <label>Price (FCFA) <span class="required">*</span></label>
                             <input type="number" id="productPrice" name="price" placeholder="0" min="0" step="0.01" required />
                         </div>
                         <div class="form-group">
+                            <label>Cost Price (FCFA) <small style="color:#94A3B8;font-weight:400;">(cost to you)</small></label>
+                            <input type="number" id="productCostPrice" name="cost_price" placeholder="0" min="0" step="0.01" value="0" />
+                            <div class="help-text">Used for profit margin &amp; COGS analytics.</div>
+                        </div>
+                    </div>
+
+                    <!-- Row 3: Stock + Barcode -->
+                    <div class="form-row">
+                        <div class="form-group">
                             <label>Stock <span class="required">*</span></label>
                             <input type="number" id="productStock" name="stock" placeholder="0" min="0" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Barcode <small style="color:#94A3B8;font-weight:400;">(optional)</small></label>
+                            <input type="text" id="productBarcode" name="barcode" placeholder="Scan or type barcode" autocomplete="off" />
+                            <div class="help-text">Must be unique within this business.</div>
+                        </div>
+                    </div>
+
+                    <!-- Row 4: Type + Subcategory -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Product Type</label>
+                            <select id="productType" name="type">
+                                <option value="product" selected>Physical Product</option>
+                                <option value="service">Service</option>
+                                <option value="digital">Digital / Download</option>
+                                <option value="repair">Repair</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Subcategory <small style="color:#94A3B8;font-weight:400;">(optional)</small></label>
+                            <input type="text" id="productSubcategory" name="subcategory" placeholder="e.g., Wireless Adapters" />
+                            <div class="help-text">Groups products in analytics. Leave blank to skip.</div>
                         </div>
                     </div>
 
@@ -177,10 +210,31 @@
                         <div class="form-group"><label>OS</label><input type="text" id="productOs" name="os" placeholder="e.g., Android 14" /></div>
                     </div>
                     <div class="form-group"><label>Specifications</label><input type="text" id="productSpecs" name="specs" placeholder="8GB RAM, 256GB" /></div>
+
+                    <!-- Row: Tax + Date Added -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Tax Rate (%) <small style="color:#94A3B8;font-weight:400;">(0 if not applicable)</small></label>
+                            <input type="number" id="productTaxRate" name="tax_rate" placeholder="0" min="0" max="100" step="0.01" value="0" />
+                        </div>
+                        <div class="form-group">
+                            <label>Date Added <small style="color:#94A3B8;font-weight:400;">(defaults to today)</small></label>
+                            <input type="date" id="productDateAdded" name="date_added" />
+                        </div>
+                    </div>
+
                     <div class="form-row">
                         <div class="form-group"><label><input type="checkbox" id="productIsHot" name="isHot" /> 🔥 Hot</label></div>
                         <div class="form-group"><label><input type="checkbox" id="productIsNew" name="isNew" /> ✨ New</label></div>
                     </div>
+
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="productHasBeenSold" name="hasbeensold" />
+                            Already been sold before <small style="color:#94A3B8;font-weight:400;">(for imports / backfilling)</small>
+                        </label>
+                    </div>
+
                     <div class="form-group"><label>Delivery Estimate</label><input type="text" id="productDelivery" name="deliveryEstimate" placeholder="e.g., 2-5 days" /></div>
 
                     <div class="form-group">
@@ -210,6 +264,7 @@
                                 <span id="previewNewBadge" class="preview-badge bg-blue-500 text-white hidden">✨ New</span>
                             </div>
                         </div>
+                        <div><span id="previewType" class="preview-type-tag">product</span></div>
                         <div><span id="previewName" class="font-bold text-lg">Product Name</span></div>
                         <div><span id="previewPrice" class="text-indigo-600 font-bold text-xl">FCFA 0.00</span></div>
                         <div><span id="previewStock" class="text-sm text-slate-500">Stock: 0</span></div>
@@ -229,6 +284,9 @@ const SUPABASE_URL = 'https://bulprhgwuwatzobiojwz.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1bHByaGd3dXdhdHpvYmlvand6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MDczNDksImV4cCI6MjA5MjA4MzM0OX0.2fcHrGX7iXw5G9nGRNkBy70W1Ex_om1C0v3qbryPmvw';
 const LOGIN_URL = '/login/';
 
+// ✅ const business id injected into every product
+const BUSINESS_ID = '61b3874d-e8fa-4cf0-a2bd-c073cc74f79c';
+
 const CLOUDINARY_CONFIG = {
     cloudName: 'ucwlkkl7',
     uploadPreset: 'all images',
@@ -237,6 +295,9 @@ const CLOUDINARY_CONFIG = {
 };
 
 const getsb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ✅ Kept at module scope so the submit handler can read it
+let currentAdmin = null;
 
 // ---------- Helpers ----------
 function genId() { return Date.now() + '-' + Math.random().toString(36).slice(2, 10); }
@@ -276,37 +337,31 @@ async function uploadToCloudinary(file, folder = 'products') {
         return null;
     }
 }
+
 async function sendGeneralPushNotification({ title, body, url = '/', image = null, type = 'new_product', data = null } = {}) {
-        if (!title || !body) {
-            throw new Error('A title and body are required to send a general notification.');
-        }
-
-        const client = await getsb;
-        const { data: sessionData, error: sessionError } = await client.auth.getSession();
-        if (sessionError) throw sessionError;
-        if (!sessionData?.session?.access_token) {
-            throw new Error('Sign in with an admin account before sending general notifications.');
-        }
-
-        // Renamed 'data' to 'invokeData' (or anything else) to avoid the conflict
-        const { data: invokeData, error } = await client.functions.invoke('send-general-push', {
-            body: {
-                title,
-                body,
-                url,
-                image,
-                type, 
-                data // refers to the parameter passed into the function
-            }
-        });
-
-        if (error) throw error;
-        if (!invokeData?.success) {
-            throw new Error(invokeData?.error || invokeData?.message || 'The general notification could not be delivered.');
-        }
-
-        return invokeData;
+    if (!title || !body) {
+        throw new Error('A title and body are required to send a general notification.');
     }
+
+    const client = await getsb;
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData?.session?.access_token) {
+        throw new Error('Sign in with an admin account before sending general notifications.');
+    }
+
+    const { data: invokeData, error } = await client.functions.invoke('send-general-push', {
+        body: { title, body, url, image, type, data }
+    });
+
+    if (error) throw error;
+    if (!invokeData?.success) {
+        throw new Error(invokeData?.error || invokeData?.message || 'The general notification could not be delivered.');
+    }
+
+    return invokeData;
+}
+
 // ---------- Sidebar ----------
 function toggleSidebar() {
     document.getElementById('sidebar').classList.toggle('open');
@@ -338,6 +393,8 @@ async function checkAuth() {
         const displayName = admin.full_name || admin.email || 'Admin';
         document.getElementById('adminName').textContent = displayName;
         document.getElementById('adminAvatar').textContent = displayName.charAt(0).toUpperCase();
+
+        currentAdmin = admin;
         return admin;
     } catch (err) {
         console.error('checkAuth error:', err);
@@ -355,7 +412,7 @@ window.logout = logout;
 // ---------- Variants ----------
 let variantsList = [];
 let addedImages = [];
-let allCategories = [];   // [{id, name, slug_path}]
+let allCategories = [];
 
 function renderVariantsUI(containerId, list) {
     const container = document.getElementById(containerId);
@@ -464,18 +521,18 @@ function initLivePreview() {
     document.querySelectorAll('#addProductForm input, #addProductForm select, #addProductForm textarea').forEach(el => {
         el.addEventListener('input', () => {
             const id = el.id;
-            if (id === 'productName') document.getElementById('previewName').textContent = el.value || 'Product Name';
-            else if (id === 'productPrice') document.getElementById('previewPrice').textContent = `FCFA ${parseFloat(el.value || 0).toFixed(2)}`;
-            else if (id === 'productStock') document.getElementById('previewStock').textContent = `Stock: ${el.value || 0}`;
-            else if (id === 'productIsHot') document.getElementById('previewHotBadge').classList.toggle('hidden', !el.checked);
-            else if (id === 'productIsNew') document.getElementById('previewNewBadge').classList.toggle('hidden', !el.checked);
+            if (id === 'productName')            document.getElementById('previewName').textContent = el.value || 'Product Name';
+            else if (id === 'productPrice')      document.getElementById('previewPrice').textContent = `FCFA ${parseFloat(el.value || 0).toFixed(2)}`;
+            else if (id === 'productStock')      document.getElementById('previewStock').textContent = `Stock: ${el.value || 0}`;
+            else if (id === 'productIsHot')      document.getElementById('previewHotBadge').classList.toggle('hidden', !el.checked);
+            else if (id === 'productIsNew')      document.getElementById('previewNewBadge').classList.toggle('hidden', !el.checked);
+            else if (id === 'productType')       document.getElementById('previewType').textContent = el.value || 'product';
         });
     });
 }
 
 // ---------- Load dynamic options ----------
 async function loadDynamicOptions() {
-    // ---------- Brands (best-effort) ----------
     try {
         const { data, error } = await getsb.rpc('admin_product_options');
         if (error) throw error;
@@ -491,30 +548,25 @@ async function loadDynamicOptions() {
         console.warn('[brands] load failed:', err.message);
     }
 
-    // ---------- Categories (independent — must always run) ----------
     try {
         const { data: cats, error: catErr } = await getsb
             .from('categories')
-            .select('id,name,slug_path')
+            .select('id,name,slug_path,name_path')
             .eq('is_active', true)
             .order('name');
 
-        if (catErr) {
-            console.error('[categories] query error:', catErr);
-            throw catErr;
-        }
+        if (catErr) throw catErr;
+        allCategories = cats || [];
 
-       allCategories = cats || [];
-
-const datalist = document.getElementById('categoryDatalist');
-datalist.innerHTML = '';
-allCategories.forEach(c => {
-    const np = (c.name_path && c.name_path.length) ? c.name_path : [c.name];
-    const opt = document.createElement('option');
-    opt.value = np.join('/');                  // "Informatique/Accessoires"
-    if (np.length > 1) opt.label = np.join(' › ');   // browser hint
-    datalist.appendChild(opt);
-});
+        const datalist = document.getElementById('categoryDatalist');
+        datalist.innerHTML = '';
+        allCategories.forEach(c => {
+            const np = (c.name_path && c.name_path.length) ? c.name_path : [c.name];
+            const opt = document.createElement('option');
+            opt.value = np.join('/');
+            if (np.length > 1) opt.label = np.join(' › ');
+            datalist.appendChild(opt);
+        });
     } catch (err) {
         console.error('[categories] load failed:', err.message);
         allCategories = [];
@@ -611,7 +663,6 @@ async function resolveAllCategoryIds() {
             continue;
         }
 
-        // Fallback: single leaf name lookup
         if (parts.length === 1) {
             const leaf = parts[0].toLowerCase();
             const matches = allCategories.filter(c => c.name.toLowerCase() === leaf);
@@ -623,7 +674,6 @@ async function resolveAllCategoryIds() {
             }
         }
 
-        // Create whole path
         const { data, error } = await getsb.rpc('admin_create_category', { p_name: text });
         if (error) throw error;
         if (!ids.includes(data)) ids.push(data);
@@ -634,34 +684,38 @@ async function resolveAllCategoryIds() {
     if (ids.length > 5) throw new Error('Maximum 5 categories per product');
     return ids;
 }
+
+/* ============================================================
+   SUBMIT — call RPC with p_payload + p_business_id
+   ============================================================ */
 document.getElementById('addProductForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     const btn = document.getElementById('submitBtn');
     btn.disabled = true;
     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
 
-const name  = document.getElementById('productName').value.trim();
-const brand = document.getElementById('productBrand').value.trim();
-const price = parseFloat(document.getElementById('productPrice').value);
-const stock = parseInt(document.getElementById('productStock').value, 10);
+    const name  = document.getElementById('productName').value.trim();
+    const brand = document.getElementById('productBrand').value.trim();
+    const price = parseFloat(document.getElementById('productPrice').value);
+    const stock = parseInt(document.getElementById('productStock').value, 10);
 
-if (!name || !brand || isNaN(price) || isNaN(stock)) {
-    showToast('Please fill all required fields', 'error');
-    btn.disabled = false;
-    btn.innerHTML = '<i class="fas fa-plus-circle"></i> Add Product';
-    return;
-}
+    if (!name || !brand || isNaN(price) || isNaN(stock)) {
+        showToast('Please fill all required fields', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-plus-circle"></i> Add Product';
+        return;
+    }
 
-let categoryIds = [];
-try {
-    categoryIds = await resolveAllCategoryIds();
-} catch (err) {
-    console.error('Category resolve failed:', err);
-    showToast('❌ ' + (err.message || 'Category error'), 'error');
-    btn.disabled = false;
-    btn.innerHTML = '<i class="fas fa-plus-circle"></i> Add Product';
-    return;
-}
+    let categoryIds = [];
+    try {
+        categoryIds = await resolveAllCategoryIds();
+    } catch (err) {
+        console.error('Category resolve failed:', err);
+        showToast('❌ ' + (err.message || 'Category error'), 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-plus-circle"></i> Add Product';
+        return;
+    }
 
     let mainImage = document.getElementById('mainImageField').value || 'https://placehold.co/600x400';
     let allImages = [...addedImages];
@@ -671,6 +725,10 @@ try {
 
     const validVariants = variantsList.filter(v => v.type && v.type.trim() && v.values && v.values.length);
 
+    const admin = currentAdmin || {};
+    const today = new Date().toISOString().slice(0, 10);
+
+    // ✅ productData — every column the RPC expects, now sourced from the form
     const productData = {
         id: genId(),
         name,
@@ -678,32 +736,59 @@ try {
         price,
         stock,
         category_ids: categoryIds,
+
+        // images
         image: allImages[0] || 'https://placehold.co/600x400',
+        image_url: allImages[0] || 'https://placehold.co/600x400',
         images: allImages,
+
+        // descriptions / hardware
         description: document.getElementById('productDescription').value.trim() || '',
         cpu: document.getElementById('productCpu').value.trim() || '',
         os: document.getElementById('productOs').value.trim() || '',
         specs: document.getElementById('productSpecs').value.trim() || '',
+
+        // badges
         isHot: document.getElementById('productIsHot').checked,
         isNew: document.getElementById('productIsNew').checked,
         deliveryEstimate: document.getElementById('productDelivery').value.trim() || '',
         variants: validVariants,
+
+        // ✅ NEW — form-backed fields (previously hardcoded)
+        type:        document.getElementById('productType').value || 'product',
+        subcategory: document.getElementById('productSubcategory').value.trim() || '',
+        quantity:    stock,
+        cost_price:  parseFloat(document.getElementById('productCostPrice').value) || 0,
+        tax_rate:    parseFloat(document.getElementById('productTaxRate').value) || 0,
+        date_added:  document.getElementById('productDateAdded').value || today,
+        hasbeensold: document.getElementById('productHasBeenSold').checked,
+        barcode:     document.getElementById('productBarcode').value.trim() || null,
+
+        // ownership
+        username:   admin.email || admin.full_name || 'admin',
+        created_by: admin.id || null,
+        user_id:    admin.id || null,
+
         created_at: new Date().toISOString()
     };
 
     try {
-        const { data, error } = await getsb.rpc('admin_create_product', { p_payload: productData });
+        const { data, error } = await getsb.rpc('admin_create_product', {
+            p_payload: productData,
+            p_business_id: BUSINESS_ID
+        });
         if (error) throw error;
         if (!data || !data.ok) throw new Error('Insert failed');
 
         showToast('✅ Product added to cloud!', 'success');
+
         window.sendGeneralPushNotification({
             title: `🆕 ${name}`,
-            body: `${price} FCFA · ${brand}`,            // short, shown on lock screen
+            body: `${price} FCFA · ${brand}`,
             url: `/item/?product=${productData.id}`,
             image: productData.image || null,
             type: 'new_product',
-            data: {                                      // full details for the service worker
+            data: {
                 productId: productData.id,
                 description: productData.description,
                 price: productData.price,
@@ -712,7 +797,7 @@ try {
                 cpu: productData.cpu,
                 os: productData.os
             }
-        });
+        }).catch(pushErr => console.warn('Push notification failed:', pushErr));
 
         document.getElementById('successProductName').textContent = `"${name}" added.`;
         document.getElementById('addProductSuccess').classList.remove('hidden');
@@ -721,18 +806,36 @@ try {
             document.getElementById('addProductForm').reset();
             addedImages = [];
             variantsList = [];
+            categoryRowsState = [{ id: '', text: '' }];
+            renderCategoryRows();
+
+            // Reset hidden/aux fields
             document.getElementById('mainImageField').value = '';
             document.getElementById('imagesJsonField').value = '[]';
             document.getElementById('multiImagePreviews').innerHTML = '';
             document.getElementById('categoryStatus').textContent = '';
-            renderVariantsUI('variantsContainer', variantsList);
+
+            // Reset the new inputs that form.reset() may not fully clear
+            document.getElementById('productBarcode').value = '';
+            document.getElementById('productCostPrice').value = 0;
+            document.getElementById('productTaxRate').value = 0;
+            document.getElementById('productType').value = 'product';
+            document.getElementById('productSubcategory').value = '';
+            document.getElementById('productDateAdded').value = '';
+            document.getElementById('productHasBeenSold').checked = false;
+
+            // Reset live preview
             document.getElementById('previewMainImage').src = 'https://placehold.co/600x400/e2e8f0/64748b?text=No+Image';
             document.getElementById('previewName').textContent = 'Product Name';
             document.getElementById('previewPrice').textContent = 'FCFA 0.00';
             document.getElementById('previewStock').textContent = 'Stock: 0';
+            document.getElementById('previewType').textContent = 'product';
             document.getElementById('previewHotBadge').classList.add('hidden');
             document.getElementById('previewNewBadge').classList.add('hidden');
             document.getElementById('previewVariants').textContent = '';
+
+            // Reset the rest of the UI
+            renderVariantsUI('variantsContainer', variantsList);
             btn.disabled = false;
             btn.innerHTML = '<i class="fas fa-plus-circle"></i> Add Product';
             setTimeout(() => document.getElementById('addProductSuccess').classList.add('hidden'), 2000);
@@ -766,8 +869,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     });
 
     initLivePreview();
-  renderCategoryRows();
-document.getElementById('addCategoryBtn').addEventListener('click', addCategoryRow);
+    renderCategoryRows();
+    document.getElementById('addCategoryBtn').addEventListener('click', addCategoryRow);
 });
 </script>
 <script src="/push-client.js"></script>

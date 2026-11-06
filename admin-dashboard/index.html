@@ -504,6 +504,9 @@
                     <h1>Dashboard</h1>
                 </div>
                 <div class="admin-info">
+                    <button onclick="goToInventory()" style="padding:8px 12px;border:1px solid #6C3CE1;border-radius:8px;background:#6C3CE1;color:white;font-weight:600;font-size:12px;cursor:pointer;font-family:inherit;">
+                        <i class="fas fa-boxes"></i> Go to Inventory
+                    </button>
                     <button id="enableNotificationsBtn" onclick="enableAdminNotifications()" disabled style="padding:8px 12px;border:1px solid #E2E8F0;border-radius:8px;background:white;color:#475569;font-weight:600;font-size:12px;cursor:pointer;font-family:inherit;">
                         <i class="fas fa-spinner fa-spin"></i> Checking notifications...
                     </button>
@@ -598,10 +601,25 @@
 
     const getsb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const LOGIN_URL = '/login/';
+    const INVENTORY_URL = 'https://invent.suctech.store/robit.html';
 
     let refreshTimer = null;
 
     // ---------- Helpers ----------
+    function goToInventory() {
+        try {
+            const randomBytes = new Uint8Array(32);
+            crypto.getRandomValues(randomBytes);
+            const token = Array.from(randomBytes, byte => byte.toString(16).padStart(2, '0')).join('');
+            localStorage.setItem('sessionTokenfordiveris', token);
+            window.location.assign(INVENTORY_URL);
+        } catch (err) {
+            console.error('Unable to prepare inventory session:', err);
+            alert('Unable to prepare the inventory session. Please try again.');
+        }
+    }
+    window.goToInventory = goToInventory;
+
     function fmtMoney(n) {
         n = Number(n) || 0;
         return 'FCFA ' + n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });

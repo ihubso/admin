@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
@@ -25,7 +25,9 @@
         .sidebar .logout-btn { margin-top: 20px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 16px; }
         .sidebar .logout-btn .nav-item { color: rgba(255,255,255,0.4); }
         .sidebar .logout-btn .nav-item:hover { color: #EF4444; background: rgba(239,68,68,0.1); }
-        .main-content { margin-left: 260px; padding: 24px 32px; width: 100%; }
+        .main-content { margin-left: 260px; padding: 24px 32px; width: calc(100% - 260px); transition: margin-left 0.3s ease, width 0.3s ease; }
+        .sidebar.collapsed { transform: translateX(-100%); }
+        .main-content.expanded { margin-left: 0; width: 100%; }
         .topbar { display: flex; align-items: center; justify-content: space-between; padding-bottom: 20px; border-bottom: 1px solid #E2E8F0; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
         .topbar h1 { font-size: 24px; font-weight: 800; }
         .topbar .admin-info { display: flex; align-items: center; gap: 12px; }
@@ -53,13 +55,14 @@
         .toast-msg.warning { background: #F59E0B; }
         @keyframes toastUp { from { transform: translateX(-50%) translateY(20px); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
         .toast-msg.hide { opacity: 0; transform: translateX(-50%) translateY(-20px); transition: all 0.3s ease; }
-        .mobile-toggle { display: none; background: none; border: none; font-size: 24px; color: #0F172A; cursor: pointer; padding: 8px; }
+        .mobile-toggle { display: block; background: none; border: none; font-size: 20px; color: #0F172A; cursor: pointer; padding: 8px; border-radius: 8px; transition: background 0.2s; }
+        .mobile-toggle:hover { background: #E2E8F0; }
         .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 99; }
         @media (max-width: 768px) {
             .sidebar { transform: translateX(-100%); width: 280px; }
             .sidebar.open { transform: translateX(0); }
             .sidebar-overlay.active { display: block; }
-            .main-content { margin-left: 0; padding: 16px; }
+            .main-content, .main-content.expanded { margin-left: 0; width: 100%; padding: 16px; }`n            .sidebar.collapsed { transform: translateX(-100%); }
             .mobile-toggle { display: block; }
             .topbar h1 { font-size: 20px; }
             .form-container { padding: 20px; }
@@ -161,8 +164,21 @@ function showToast(msg, type = 'success') {
 
 // ---------- Sidebar ----------
 function toggleSidebar() {
-    document.getElementById('sidebar').classList.toggle('open');
-    document.getElementById('sidebarOverlay').classList.toggle('active');
+    const sidebar = document.getElementById('sidebar');
+    const mainContent = document.querySelector('.main-content');
+    const overlay = document.getElementById('sidebarOverlay');
+    if (window.innerWidth <= 768) {
+        sidebar?.classList.toggle('open');
+        overlay?.classList.toggle('active');
+    } else {
+        const isCollapsed = sidebar?.classList.toggle('collapsed');
+        mainContent?.classList.toggle('expanded', isCollapsed);
+        localStorage.setItem('adminSidebarCollapsed', isCollapsed ? 'true' : 'false');
+    }
+}
+if (window.innerWidth > 768 && localStorage.getItem('adminSidebarCollapsed') === 'true') {
+    document.getElementById('sidebar')?.classList.add('collapsed');
+    document.querySelector('.main-content')?.classList.add('expanded');
 }
 window.toggleSidebar = toggleSidebar;
 
